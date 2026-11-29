@@ -1,0 +1,46 @@
+name: modaveste
+
+services:
+  modaveste-site:
+    image: modaveste-site:current
+    build:
+      context: ..
+      dockerfile: ops/Dockerfile
+    container_name: modaveste-site
+    restart: unless-stopped
+    environment:
+      MODAVESTE_DATA_DIR: /var/lib/modaveste
+      MODAVESTE_STUDIO_PASSWORD_FILE: /run/modaveste-secrets/studio_password
+      MODAVESTE_SESSION_SECRET_FILE: /run/modaveste-secrets/session_secret
+      MODAVESTE_OPENAI_API_KEY_FILE: /run/modaveste-secrets/openai_api_key
+      MODAVESTE_OPENAI_MODEL: gpt-image-2.6-flare
+      MODAVESTE_OPENAI_API_TIMEOUT: "300"
+      MODAVESTE_BACKGROUND_API_URL: http://host.docker.internal:11501
+      MODAVESTE_BACKGROUND_API_TOKEN_FILE: /run/modaveste-secrets/background_api_token
+      MODAVESTE_BACKGROUND_API_TIMEOUT: "120"
+      MODAVESTE_BACKGROUND_DAILY_LIMIT: "10"
+      MODAVESTE_ASAAS_API_KEY_FILE: /run/modaveste-secrets/asaas_api_key
+      MODAVESTE_ASAAS_WEBHOOK_TOKEN_FILE: /run/modaveste-secrets/asaas_webhook_token
+      MODAVESTE_ASAAS_API_TIMEOUT: "20"
+      MODAVESTE_CONNECTORS_TOKEN_FILE: /run/modaveste-secrets/connectors_token
+      MODAVESTE_CONNECTORS_TIMEOUT: "25"
+      MODAVESTE_PUBLIC_BASE_URL: https://modaveste.com
+      MODAVESTE_NFSE_PROFILE_FILE: /run/modaveste-secrets/nfse_profile.json
+      MODAVESTE_FINANCE_EXPORT_TOKEN_FILE: /run/modaveste-secrets/finance_export_token
+    extra_hosts:
+      - host.docker.internal:172.16.3.1
+    volumes:
+      - ../.local/data:/var/lib/modaveste
+      - ../.local/secrets:/run/modaveste-secrets:ro
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.modaveste.rule=Host(`modaveste.com`) || Host(`www.modaveste.com`)
+      - traefik.http.routers.modaveste.entrypoints=websecure
+      - traefik.http.routers.modaveste.tls.certresolver=letsencrypt
+      - traefik.http.services.modaveste.loadbalancer.server.port=8080
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
